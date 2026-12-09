@@ -1,0 +1,6 @@
+{
+  "name": "Mehek Jewellery",
+  "description": "Luxury Indian fashion jewellery e-commerce storefront and atelier admin console for Mehek Jewellery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
