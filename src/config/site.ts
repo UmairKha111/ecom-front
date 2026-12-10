@@ -1,5 +1,12 @@
-export const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '';
+
+const configuredApiUrl = (
+  import.meta.env.VITE_API_BASE_URL as string | undefined
+)?.replace(/\/+$/, '');
+
+export const API_BASE_URL = import.meta.env.PROD
+  ? ''
+  : configuredApiUrl || 'http://localhost:3000';
+
 
 export const DELIVERY_CHARGE = Number(import.meta.env.VITE_DELIVERY_CHARGE ?? 0) || 0;
 
