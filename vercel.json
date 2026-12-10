@@ -1,0 +1,9 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ecom-back-hnt7.onrender.com/api/:path*"
+    }
+  ]
+}
