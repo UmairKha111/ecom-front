@@ -1,3 +1,4 @@
+
 import { ImagePlus, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -15,6 +16,8 @@ interface ImageSlot {
   previewUrl: string | null;
 }
 
+const MAX_PRODUCT_IMAGES = 3;
+
 export function AdminAddProductPage() {
   const navigate = useNavigate();
 
@@ -29,12 +32,12 @@ export function AdminAddProductPage() {
   const [selectedVariants, setSelectedVariants] = useState<string[]>(['Default']);
   const [customVariant, setCustomVariant] = useState('');
 
-  const [images, setImages] = useState<ImageSlot[]>([
-    { file: null, previewUrl: null },
-    { file: null, previewUrl: null },
-    { file: null, previewUrl: null },
-    { file: null, previewUrl: null },
-  ]);
+  const [images, setImages] = useState<ImageSlot[]>(() =>
+    Array.from({ length: MAX_PRODUCT_IMAGES }, () => ({
+      file: null,
+      previewUrl: null,
+    }))
+  );
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -50,7 +53,9 @@ export function AdminAddProductPage() {
     setImages((prev) =>
       prev.map((slot, idx) => {
         if (idx !== index) return slot;
+
         if (slot.previewUrl) URL.revokeObjectURL(slot.previewUrl);
+
         return {
           file,
           previewUrl: file ? URL.createObjectURL(file) : null,
@@ -68,9 +73,11 @@ export function AdminAddProductPage() {
   const handleAddCustomVariant = () => {
     const trimmed = customVariant.trim();
     if (!trimmed) return;
+
     if (!selectedVariants.includes(trimmed)) {
       setSelectedVariants((prev) => [...prev, trimmed]);
     }
+
     setCustomVariant('');
   };
 
@@ -78,25 +85,40 @@ export function AdminAddProductPage() {
     e.preventDefault();
 
     const numericPrice = Number(price);
-    if (!name.trim() || !description.trim() || !Number.isFinite(numericPrice) || numericPrice <= 0) {
+
+    if (
+      !name.trim() ||
+      !description.trim() ||
+      !Number.isFinite(numericPrice) ||
+      numericPrice <= 0
+    ) {
       toast.error('Please enter a valid product name, description, and price.');
       return;
     }
 
     const finalSubCategory = customSubCategory.trim() || subCategory;
+
     if (!finalSubCategory) {
       toast.error('Please select or enter a subcategory.');
       return;
     }
 
     const finalVariants = selectedVariants.length > 0 ? selectedVariants : ['Default'];
-    const hasAtLeastOneImage = images.some((slot) => Boolean(slot.file));
-    if (!hasAtLeastOneImage) {
+
+    const selectedImages = images.filter((slot) => slot.file !== null);
+
+    if (selectedImages.length === 0) {
       toast.error('Please upload at least one product photograph.');
       return;
     }
 
+    if (selectedImages.length > MAX_PRODUCT_IMAGES) {
+      toast.error(`You can upload a maximum of ${MAX_PRODUCT_IMAGES} images.`);
+      return;
+    }
+
     const formData = new FormData();
+
     formData.append('name', name.trim());
     formData.append('description', description.trim());
     formData.append('price', String(numericPrice));
@@ -105,13 +127,14 @@ export function AdminAddProductPage() {
     formData.append('bestseller', String(bestseller));
     formData.append('sizes', JSON.stringify(finalVariants));
 
-    images.forEach((slot, idx) => {
+    selectedImages.forEach((slot, idx) => {
       if (slot.file) {
         formData.append(`image${idx + 1}`, slot.file);
       }
     });
 
     setSubmitting(true);
+
     try {
       const res = await addProduct(formData);
       toast.success(res.message || 'Piece added to Mahek catalog');
@@ -131,9 +154,10 @@ export function AdminAddProductPage() {
             Add New Jewellery Piece
           </h1>
           <p className="text-xs text-[#5A6B84] mt-1">
-            Uploads up to four images via multipart/form-data.
+            Upload up to 3 product images.
           </p>
         </div>
+
         <Link
           to="/admin/products"
           className="text-xs uppercase tracking-wider text-[#5A6B84] hover:text-[#1A3763] self-start sm:self-auto"
@@ -142,13 +166,17 @@ export function AdminAddProductPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border border-[#E1E7F0] p-4 sm:p-8 space-y-6 sm:space-y-7">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border border-[#E1E7F0] p-4 sm:p-8 space-y-6 sm:space-y-7"
+      >
         {/* Image Upload Slots */}
         <div>
           <span className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-3">
-            Product Photographs (Up to 4) *
+            Product Photographs (Up to 3) *
           </span>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {images.map((slot, idx) => (
               <div
                 key={idx}
@@ -161,6 +189,7 @@ export function AdminAddProductPage() {
                       alt={`Upload preview ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
+
                     <button
                       type="button"
                       onClick={() => handleImageChange(idx, null)}
@@ -173,12 +202,19 @@ export function AdminAddProductPage() {
                 ) : (
                   <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-3 text-center hover:bg-[#E1E7F0]/40 transition-colors">
                     <ImagePlus className="w-5 h-5 text-[#5A6B84] mb-2 stroke-[1.5]" />
-                    <span className="text-xs text-[#5A6B84]">Image {idx + 1}</span>
+
+                    <span className="text-xs text-[#5A6B84]">
+                      Image {idx + 1}
+                    </span>
+
                     <input
                       type="file"
                       accept="image/*"
                       className="sr-only"
-                      onChange={(e) => handleImageChange(idx, e.target.files?.[0] || null)}
+                      onChange={(e) => {
+                        handleImageChange(idx, e.target.files?.[0] || null);
+                        e.target.value = '';
+                      }}
                     />
                   </label>
                 )}
@@ -193,6 +229,7 @@ export function AdminAddProductPage() {
             <label htmlFor="prod-name" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
               Piece Name *
             </label>
+
             <input
               id="prod-name"
               type="text"
@@ -208,6 +245,7 @@ export function AdminAddProductPage() {
             <label htmlFor="prod-price" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
               Price (INR ₹) *
             </label>
+
             <input
               id="prod-price"
               type="number"
@@ -227,6 +265,7 @@ export function AdminAddProductPage() {
           <label htmlFor="prod-desc" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
             Description *
           </label>
+
           <textarea
             id="prod-desc"
             required
@@ -244,6 +283,7 @@ export function AdminAddProductPage() {
             <label htmlFor="prod-cat" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
               Category *
             </label>
+
             <select
               id="prod-cat"
               value={category}
@@ -262,6 +302,7 @@ export function AdminAddProductPage() {
             <label htmlFor="prod-sub" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
               Select Subcategory
             </label>
+
             <select
               id="prod-sub"
               value={subCategory}
@@ -280,6 +321,7 @@ export function AdminAddProductPage() {
             <label htmlFor="prod-custom-sub" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
               Or Custom Subcategory
             </label>
+
             <input
               id="prod-custom-sub"
               type="text"
@@ -291,15 +333,17 @@ export function AdminAddProductPage() {
           </div>
         </div>
 
-        {/* Jewellery Variants (sent as sizes JSON array) */}
+        {/* Jewellery Variants */}
         <div>
           <span className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2.5">
             Jewellery Variants (Stored in backend sizes array)
           </span>
+
           <div className="flex flex-wrap gap-2 mb-3">
             {Array.from(new Set([...DEFAULT_JEWELLERY_VARIANTS, ...selectedVariants])).map(
               (variant) => {
                 const active = selectedVariants.includes(variant);
+
                 return (
                   <button
                     key={variant}
@@ -326,6 +370,7 @@ export function AdminAddProductPage() {
               placeholder="Add custom variant (e.g. 22 Inch)"
               className="min-w-0 flex-1 border border-[#B8C7DC] bg-[#F7F9FC]/40 px-3 py-2.5 text-xs text-[#1A3763] focus:outline-none focus:border-[#1A3763]"
             />
+
             <button
               type="button"
               onClick={handleAddCustomVariant}
@@ -344,7 +389,10 @@ export function AdminAddProductPage() {
             onChange={(e) => setBestseller(e.target.checked)}
             className="w-4 h-4 accent-[#1A3763]"
           />
-          <span className="text-sm text-[#1A3763]">Feature in Storefront Bestsellers</span>
+
+          <span className="text-sm text-[#1A3763]">
+            Feature in Storefront Bestsellers
+          </span>
         </label>
 
         <div className="pt-4 border-t border-[#E1E7F0] flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3">
@@ -354,6 +402,7 @@ export function AdminAddProductPage() {
           >
             Cancel
           </Link>
+
           <button
             type="submit"
             disabled={submitting}
