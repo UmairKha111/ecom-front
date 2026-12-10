@@ -1,3 +1,4 @@
+
 import { Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -21,6 +22,9 @@ export function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  // Automatically tracks time for tag expiry
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -38,6 +42,15 @@ export function AdminOrdersPage() {
     void loadOrders();
   }, [loadOrders]);
 
+  // Update current time every minute
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 60 * 1000);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
   const statusOptions = useMemo(() => {
     const set = new Set<string>(ORDER_STATUS_OPTIONS);
     for (const o of orders) {
@@ -48,6 +61,7 @@ export function AdminOrdersPage() {
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
+
     return [...orders]
       .sort((a, b) => {
         const dA = a.date ?? (a.createdAt ? new Date(a.createdAt).getTime() : 0);
@@ -56,21 +70,29 @@ export function AdminOrdersPage() {
       })
       .filter((order) => {
         if (statusFilter !== 'All' && order.status !== statusFilter) return false;
+
         if (q) {
           const customer = `${order.address?.name || ''} ${order.address?.firstName || ''} ${order.address?.lastName || ''} ${order.address?.email || ''}`.toLowerCase();
-          if (!order._id.toLowerCase().includes(q) && !customer.includes(q)) return false;
+
+          if (!order._id.toLowerCase().includes(q) && !customer.includes(q)) {
+            return false;
+          }
         }
+
         return true;
       });
   }, [orders, search, statusFilter]);
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     setUpdatingId(orderId);
+
     try {
       await updateOrderStatus(orderId, newStatus);
+
       setOrders((prev) =>
         prev.map((o) => (o._id === orderId ? { ...o, status: newStatus } : o))
       );
+
       toast.success(`Order status updated to ${newStatus}`);
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Could not update order status.'));
@@ -94,6 +116,7 @@ export function AdminOrdersPage() {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white border border-[#E1E7F0] p-4">
         <div className="relative flex-1 max-w-sm">
           <Search className="w-4 h-4 text-[#5A6B84] absolute left-3 top-1/2 -translate-y-1/2" />
+
           <input
             type="search"
             value={search}
@@ -141,6 +164,26 @@ export function AdminOrdersPage() {
               order.address?.name ||
               `${order.address?.firstName || ''} ${order.address?.lastName || ''}`.trim() ||
               'Customer';
+
+            // Calculate order age using creation timestamp
+            const orderCreatedAt = new Date(
+              order.createdAt || order.date || 0
+            ).getTime();
+
+            const orderAge = currentTime - orderCreatedAt;
+
+            // NEW tag remains for 48 hours
+            const showNewTag =
+              orderCreatedAt > 0 &&
+              orderAge >= 0 &&
+              orderAge < 48 * 60 * 60 * 1000;
+
+            // TODAY tag remains for 24 hours
+            const showTodayTag =
+              orderCreatedAt > 0 &&
+              orderAge >= 0 &&
+              orderAge < 24 * 60 * 60 * 1000;
+
             return (
               <div
                 key={order._id}
@@ -151,9 +194,28 @@ export function AdminOrdersPage() {
                   <p className="font-mono text-xs text-[#1A3763] break-all">
                     #{order._id}
                   </p>
+
+                  {/* Automatic Order Tags */}
+                  {(showNewTag || showTodayTag) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {showNewTag && (
+                        <span className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-[#E8F0FF] text-[#1A3763] border border-[#B8C7DC]">
+                          NEW
+                        </span>
+                      )}
+
+                      {showTodayTag && (
+                        <span className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-[#E8F5EE] text-[#2D6A4F] border border-[#B7D9C5]">
+                          TODAY
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <p className="text-xs text-[#5A6B84]">
                     {formatOrderDate(order.date || order.createdAt)}
                   </p>
+
                   <p className="text-xs text-[#1A3763] pt-1">
                     {order.paymentMethod} ·{' '}
                     <span className={order.payment ? 'text-[#2D6A4F]' : 'text-[#5A6B84]'}>
@@ -168,6 +230,7 @@ export function AdminOrdersPage() {
                     <p className="text-xs uppercase tracking-wider text-[#5A6B84] mb-1">
                       Pieces
                     </p>
+
                     <ul className="space-y-1 text-xs text-[#1A3763]">
                       {order.items?.map((item, idx) => (
                         <li key={idx}>
@@ -180,10 +243,12 @@ export function AdminOrdersPage() {
                   {order.address && (
                     <div className="text-xs text-[#5A6B84] pt-2 border-t border-[#E1E7F0]">
                       <p className="text-[#1A3763] font-medium">{customerName}</p>
+
                       <p>
                         {order.address.street}, {order.address.city}, {order.address.state}{' '}
                         {order.address.pinCode || order.address.zipcode}
                       </p>
+
                       <p className="tabular-nums break-all">
                         {order.address.phone} · {order.address.email}
                       </p>
@@ -196,6 +261,7 @@ export function AdminOrdersPage() {
                   <p className="text-xs uppercase tracking-wider text-[#5A6B84] mb-1">
                     Amount
                   </p>
+
                   <p className="text-base font-medium text-[#1A3763] tabular-nums">
                     {formatINR(order.amount)}
                   </p>
@@ -209,6 +275,7 @@ export function AdminOrdersPage() {
                   >
                     Order Status
                   </label>
+
                   <select
                     id={`status-${order._id}`}
                     value={order.status}
