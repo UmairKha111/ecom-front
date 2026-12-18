@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   createRazorpayOrder,
+  getUserOrderById,
   placeCodOrder,
   verifyRazorpayPayment,
 } from '../../api/order.api';
@@ -243,12 +244,47 @@ export function CheckoutPage() {
               },
             });
           } catch (verifyErr) {
-            const msg = extractErrorMessage(
-              verifyErr,
-              'Payment could not be verified by our server.'
-            );
-            setPaymentFailure(msg);
-            toast.error(msg);
+            console.error('Razorpay verification request failed:', verifyErr);
+
+            // Razorpay returned a successful payment response.
+            // Check whether the existing MongoDB order was already marked paid.
+            try {
+              const existingOrder = rzpOrder.receipt
+                ? await getUserOrderById(rzpOrder.receipt)
+                : null;
+
+              if (existingOrder?.payment === true) {
+                clearAfterOrder();
+
+                toast.success('Payment confirmed. Your order is successful.');
+
+                navigate('/order-success', {
+                  replace: true,
+                  state: {
+                    order: existingOrder,
+                    paymentMethod: 'Razorpay',
+                    paymentId: paymentResult.razorpay_payment_id,
+                    verified: true,
+                    summary: {
+                      items: itemsPayload,
+                      amount: totalAmount,
+                      address: addressPayload,
+                    },
+                  },
+                });
+
+                return;
+              }
+            } catch (recoveryErr) {
+              console.error('Order recovery check failed:', recoveryErr);
+            }
+
+            // Never tell the customer to pay again while payment status is unknown.
+            const pendingMessage =
+              'Your payment response was received by Razorpay, but order confirmation is taking longer than expected. Please do not make another payment. Check My Orders in your account before taking any further action.';
+
+            setPaymentFailure(pendingMessage);
+            toast(pendingMessage, { duration: 8000 });
           } finally {
             setSubmitting(false);
           }

@@ -14,40 +14,48 @@ export function getAdminToken(): string | null {
 export function setAdminToken(token: string): void {
   try {
     localStorage.setItem(ADMIN_TOKEN_KEY, token);
-  } catch {
-    // Ignore storage errors in restricted modes
-  }
+  } catch {}
 }
 
 export function clearAdminToken(): void {
   try {
     localStorage.removeItem(ADMIN_TOKEN_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  } catch {}
 }
 
+// General API requests
 export const publicApi = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 60000,
 });
 
+// Customer API requests
 export const customerApi = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
-  timeout: 15000,
+  timeout: 60000,
 });
 
+// Admin API requests
 export const adminApi = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 60000,
+});
+
+// Payment API requests
+export const paymentApi = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  timeout: 120000,
 });
 
 customerApi.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error?.response?.status === 401) {
-      window.dispatchEvent(new CustomEvent('mahek:customer-unauthorized'));
+      window.dispatchEvent(
+        new CustomEvent('mahek:customer-unauthorized')
+      );
     }
     return Promise.reject(error);
   }
@@ -64,9 +72,14 @@ adminApi.interceptors.request.use((config) => {
 adminApi.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response?.status === 401 || error?.response?.status === 403) {
+    if (
+      error?.response?.status === 401 ||
+      error?.response?.status === 403
+    ) {
       clearAdminToken();
-      window.dispatchEvent(new CustomEvent('mahek:admin-unauthorized'));
+      window.dispatchEvent(
+        new CustomEvent('mahek:admin-unauthorized')
+      );
     }
     return Promise.reject(error);
   }
