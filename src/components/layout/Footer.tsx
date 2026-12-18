@@ -165,7 +165,7 @@ export function Footer() {
                 </a>
 
                 <a
-                  href="https://www.linkedin.com/company/umanztechnology/"
+                  href="https://www.linkedin.com/company/umanz-technology?trk=blended-typeahead"
                   target="_blank"
                   rel="noreferrer"
                   className="text-[#B8C7DC] hover:text-[#F7F9FC] transition-colors py-1"
