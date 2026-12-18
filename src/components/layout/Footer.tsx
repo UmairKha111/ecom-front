@@ -1,11 +1,13 @@
+
 import { Link } from 'react-router-dom';
-import { BRAND_CONTACT, BRAND_LOGO_URL } from '../../config/site';
+import { BRAND_LOGO_URL } from '../../config/site';
 
 export function Footer() {
   return (
     <footer className="bg-[#1A3763] text-[#F7F9FC] border-t border-[#B8C7DC]/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 lg:gap-12">
+
           {/* Brand Column */}
           <div>
             <Link to="/" className="inline-flex items-center gap-3.5 mb-4 sm:mb-5">
@@ -105,59 +107,87 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Contact & Social */}
+          {/* Agency Contact & Social */}
           <div>
             <h3 className="text-xs uppercase tracking-[0.18em] text-[#B8C7DC] mb-3 sm:mb-4">
-              Surat Studio &amp; Support
+              Website Credits &amp; Support
             </h3>
+
             <div className="space-y-2.5 text-sm text-[#E1E7F0]/85">
-              <p>{BRAND_CONTACT.address}</p>
-              <p className="text-xs text-[#B8C7DC]">{BRAND_CONTACT.shippingLabel}</p>
+              <p className="font-serif text-lg text-[#F7F9FC]">
+                Umanz Technology
+              </p>
+
+              <p>Website Design &amp; Development</p>
+
+              <p className="text-xs text-[#B8C7DC]">
+                Lucknow, Uttar Pradesh, India
+              </p>
+
               <p>
                 <a
-                  href={BRAND_CONTACT.whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                  href="tel:+916391157751"
                   className="hover:text-[#B8C7DC] transition-colors tabular-nums"
                 >
-                  WhatsApp: {BRAND_CONTACT.whatsappDisplay}
+                  Phone: +91 6391157751
                 </a>
               </p>
+
               <p>
                 <a
-                  href={`mailto:${BRAND_CONTACT.email}`}
+                  href="mailto:umanztechnology@gmail.com"
                   className="hover:text-[#B8C7DC] transition-colors break-all"
                 >
-                  {BRAND_CONTACT.email}
+                  umanztechnology@gmail.com
                 </a>
               </p>
-              <p className="text-xs text-[#E1E7F0]/65">{BRAND_CONTACT.hours}</p>
+
+              <p>
+                <a
+                  href="https://umanztechnology.in"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#B8C7DC] hover:text-[#F7F9FC] transition-colors"
+                >
+                  www.umanztechnology.in
+                </a>
+              </p>
+
+              {/* Social Links */}
               <div className="flex items-center gap-5 pt-2 text-xs uppercase tracking-wider">
                 <a
-                  href={BRAND_CONTACT.instagramUrl}
+                  href="https://www.instagram.com/umanztechnology/"
                   target="_blank"
                   rel="noreferrer"
                   className="text-[#B8C7DC] hover:text-[#F7F9FC] transition-colors py-1"
                 >
-                  instagram
+                  Instagram
                 </a>
+
                 <a
-                  href={BRAND_CONTACT.whatsappUrl}
+                  href="https://www.linkedin.com/company/umanztechnology/"
                   target="_blank"
                   rel="noreferrer"
                   className="text-[#B8C7DC] hover:text-[#F7F9FC] transition-colors py-1"
                 >
-                  WhatsApp
+                  LinkedIn
                 </a>
               </div>
             </div>
           </div>
         </div>
 
+        {/* Copyright & Admin */}
         <div className="mt-10 sm:mt-14 pt-6 border-t border-[#E1E7F0]/15 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-xs text-[#E1E7F0]/65 text-center sm:text-left">
-          <p>&copy; {new Date().getFullYear()} Mahek Jewellery. All rights reserved.</p>
+          <p>
+            &copy; {new Date().getFullYear()} Mahek Jewellery. All rights reserved.
+          </p>
+
           <div className="flex items-center gap-6">
-            <Link to="/admin/login" className="hover:text-[#B8C7DC] transition-colors py-1">
+            <Link
+              to="/admin/login"
+              className="hover:text-[#B8C7DC] transition-colors py-1"
+            >
               Atelier Admin
             </Link>
           </div>
