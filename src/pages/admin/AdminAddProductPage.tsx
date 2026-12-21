@@ -16,7 +16,7 @@ interface ImageSlot {
   previewUrl: string | null;
 }
 
-const MAX_PRODUCT_IMAGES = 3;
+const MAX_PRODUCT_IMAGES = 5;
 
 export function AdminAddProductPage() {
   const navigate = useNavigate();
@@ -154,7 +154,7 @@ export function AdminAddProductPage() {
             Add New Jewellery Piece
           </h1>
           <p className="text-xs text-[#5A6B84] mt-1">
-            Upload up to 3 product images.
+            Upload up to 5 product images.
           </p>
         </div>
 
@@ -173,7 +173,7 @@ export function AdminAddProductPage() {
         {/* Image Upload Slots */}
         <div>
           <span className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-3">
-            Product Photographs (Up to 3) *
+            Product Photographs (Up to 5) *
           </span>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">

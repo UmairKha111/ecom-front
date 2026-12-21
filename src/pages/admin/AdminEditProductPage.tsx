@@ -9,7 +9,7 @@ import { JEWELLERY_CATEGORIES } from '../../config/site';
 import type { Product } from '../../types/product';
 import { extractErrorMessage } from '../../utils/format';
 
-const MAX_IMAGES = 3;
+const MAX_IMAGES = 5;
 
 type ImageItem =
   | { type: 'existing'; url: string }
@@ -81,7 +81,7 @@ export function AdminEditProductPage() {
     const remainingSlots = MAX_IMAGES - images.length;
 
     if (remainingSlots <= 0) {
-      toast.error('Maximum 3 images are allowed.');
+      toast.error('Maximum 5 images are allowed.');
       return;
     }
 
@@ -148,7 +148,7 @@ export function AdminEditProductPage() {
     }
 
     if (images.length > MAX_IMAGES) {
-      toast.error('Maximum 3 images are allowed.');
+     toast.error('Maximum 5 images are allowed.');
       return;
     }
 
@@ -233,7 +233,7 @@ export function AdminEditProductPage() {
       <div className="p-4 bg-white border border-[#B8C7DC] flex items-start gap-3 text-xs text-[#1A3763]">
         <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#1A3763]" />
         <p className="leading-relaxed">
-          You can update product details and manage up to 3 product images.
+         You can update product details and manage up to 5 product images.
           Remove unwanted images, add new images, or replace existing ones.
         </p>
       </div>
@@ -404,7 +404,7 @@ export function AdminEditProductPage() {
           </div>
 
           <p className="text-[11px] text-[#5A6B84]">
-            Maximum 3 images per product. Keep at least 1 image.
+           Maximum 5 images per product. Keep at least 1 image.
           </p>
         </div>
 
