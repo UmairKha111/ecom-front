@@ -2,7 +2,7 @@
 import { Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { getAllOrders, updateOrderStatus } from '../../api/order.api';
+import { getAllOrders, updateOrderStatus, approveOrderAndCreateShipment } from '../../api/order.api';
 import { TableRowsSkeleton } from '../../components/common/LoadingSkeleton';
 import { StateBanner } from '../../components/common/StateBanner';
 import { ORDER_STATUS_OPTIONS } from '../../config/site';
@@ -21,6 +21,7 @@ export function AdminOrdersPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [shipmentWeights, setShipmentWeights] = useState<Record<string, string>>({});
 
   // Automatically tracks time for tag expiry
   const [currentTime, setCurrentTime] = useState(() => Date.now());
@@ -99,6 +100,19 @@ export function AdminOrdersPage() {
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const handleCreateShipment = async (orderId: string) => {
+    const weight = Number(shipmentWeights[orderId]);
+    if (!Number.isFinite(weight) || weight <= 0) { toast.error('Enter parcel weight in grams.'); return; }
+    setUpdatingId(orderId);
+    try {
+      await approveOrderAndCreateShipment(orderId, weight);
+      toast.success('ShipBhai shipment created.');
+      await loadOrders();
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Could not create shipment.'));
+    } finally { setUpdatingId(null); }
   };
 
   return (
@@ -289,6 +303,18 @@ export function AdminOrdersPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="lg:col-span-12 border-t border-[#E1E7F0] pt-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                  {order.shipment?.status === 'created' ? (
+                    <p className="text-xs text-[#2D6A4F]">Shipment created · Weight: {order.shipment.weightGrams ?? '-'} g {order.shipment.awbNumber ? `· AWB: ${order.shipment.awbNumber}` : ''}</p>
+                  ) : (
+                    <>
+                      <input type="number" min="1" step="1" placeholder="Parcel weight (grams)" value={shipmentWeights[order._id] || ''} onChange={(e) => setShipmentWeights(prev => ({ ...prev, [order._id]: e.target.value }))} className="w-full sm:w-52 border border-[#B8C7DC] px-3 py-2 text-xs" />
+                      <button type="button" disabled={updatingId === order._id} onClick={() => void handleCreateShipment(order._id)} className="px-4 py-2 bg-[#1A3763] text-white text-xs disabled:opacity-50">Approve & Create Shipment</button>
+                      {order.shipment?.status === 'failed' && <span className="text-xs text-red-600">Last attempt failed: {order.shipment.error || 'Please retry'}</span>}
+                    </>
+                  )}
                 </div>
               </div>
             );

@@ -123,3 +123,10 @@ export async function updateOrderStatus(
 
   return data;
 }
+
+
+export async function approveOrderAndCreateShipment(orderId: string, weightGrams: number): Promise<OrderResponse> {
+  const { data } = await adminApi.post<OrderResponse>('/api/order/approve-shipment', { orderId, weightGrams });
+  if (!data || data.success === false) throw new Error(data?.message || 'Could not create ShipBhai shipment.');
+  return data;
+}

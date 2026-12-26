@@ -37,6 +37,14 @@ export interface Order {
   date?: number;
   createdAt?: string;
   updatedAt?: string;
+  shipment?: {
+    status?: 'pending' | 'created' | 'failed';
+    weightGrams?: number | null;
+    shipBhaiOrderId?: string | null;
+    awbNumber?: string | null;
+    trackingUrl?: string | null;
+    error?: string | null;
+  };
 }
 
 export interface PlaceOrderPayload {
