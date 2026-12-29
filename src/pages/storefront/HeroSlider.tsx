@@ -1,5 +1,7 @@
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import { SafeImage } from '../../components/common/SafeImage';
 
 type Slide = {
@@ -9,8 +11,8 @@ type Slide = {
   subtitle: string;
   button: string;
   to: string;
-  offer?: string; // e.g. 'BUY 1 GET 1 FREE' (only if real)
-  priceFrom?: string; // e.g. '₹399' (only if real)
+  offer?: string;
+  priceFrom?: string;
 };
 
 const SLIDES: Slide[] = [
@@ -43,21 +45,28 @@ const SLIDES: Slide[] = [
 const THEMES = {
   left: {
     bg: 'bg-[#5C0202]',
-    shade: 'bg-gradient-to-t lg:bg-gradient-to-r from-[#5C0202] via-[#5C0202]/75 to-transparent lg:to-[70%]',
-    box: 'justify-end lg:justify-center items-start text-left',
-    button: 'border-2 border-[#E2BE82] text-[#F6DFB4] hover:bg-[#E2BE82] hover:text-[#5C0202]',
+    shade:
+      'bg-gradient-to-b from-[#3A0000]/75 via-[#3A0000]/20 to-transparent lg:bg-gradient-to-r lg:from-[#5C0202] lg:via-[#5C0202]/75 lg:to-transparent',
+    box: 'justify-start items-start text-left lg:justify-center',
+    button:
+      'border border-[#E2BE82] text-[#F6DFB4] hover:bg-[#E2BE82] hover:text-[#5C0202]',
   },
+
   right: {
     bg: 'bg-[#4A0B1C]',
-    shade: 'bg-gradient-to-t lg:bg-gradient-to-l from-[#4A0B1C] via-[#4A0B1C]/80 to-transparent lg:to-[70%]',
-    box: 'justify-end lg:justify-center items-center lg:items-end text-center',
-    button: 'bg-white text-[#4A0B1C] hover:bg-[#F6DFB4]',
+    shade:
+      'bg-gradient-to-b from-[#30000F]/75 via-[#30000F]/20 to-transparent lg:bg-gradient-to-l lg:from-[#4A0B1C] lg:via-[#4A0B1C]/80 lg:to-transparent',
+    box: 'justify-start items-start text-left lg:justify-center lg:items-end lg:text-right',
+    button:
+      'bg-white text-[#4A0B1C] hover:bg-[#F6DFB4]',
   },
+
   center: {
     bg: 'bg-[#10243F]',
-    shade: 'bg-[#10243F]/65',
-    box: 'justify-center items-center text-center',
-    button: 'bg-gradient-to-r from-[#B8862E] via-[#F3DC9B] to-[#B8862E] text-[#10243F] hover:brightness-110',
+    shade: 'bg-gradient-to-b from-[#10243F]/75 via-[#10243F]/35 to-transparent lg:bg-[#10243F]/65',
+    box: 'justify-start items-start text-left lg:justify-center lg:items-center lg:text-center',
+    button:
+      'bg-gradient-to-r from-[#B8862E] via-[#F3DC9B] to-[#B8862E] text-[#10243F] hover:brightness-110',
   },
 };
 
@@ -65,65 +74,210 @@ export function HeroSlider() {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setTimeout(() => setActive((i) => (i + 1) % SLIDES.length), 5500);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setActive((current) => (current + 1) % SLIDES.length);
+    }, 5500);
+
     return () => window.clearTimeout(timer);
   }, [active]);
 
+  const scrollToCollection = () => {
+    document.getElementById('home-collections')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  };
+
   return (
-    <section className="relative h-[460px] sm:h-[520px] lg:h-[600px] overflow-hidden">
-      {SLIDES.map((slide, i) => {
+    <section
+      className="
+        relative w-full
+        h-[min(133.333vw,720px)]
+        min-h-[420px]
+        sm:h-[520px] sm:min-h-0
+        lg:h-[600px]
+        overflow-visible
+      "
+      aria-label="Featured jewellery collections"
+    >
+      {/* Slides */}
+      {SLIDES.map((slide, index) => {
         const theme = THEMES[slide.design];
+
         return (
           <div
             key={slide.title}
-            className={`absolute inset-0 transition-opacity duration-700 ${theme.bg} ${
-              i === active ? 'opacity-100' : 'opacity-0 invisible'
-            }`}
+            aria-hidden={index !== active}
+            className={`
+              absolute inset-0 overflow-hidden
+              transition-opacity duration-700 ease-in-out
+              ${theme.bg}
+              ${
+                index === active
+                  ? 'opacity-100 visible z-10'
+                  : 'opacity-0 invisible z-0'
+              }
+            `}
           >
+            {/* Background Image */}
             <SafeImage
               src={slide.image}
-              alt=""
+              alt={slide.title}
               fallbackTitle={slide.title}
-              className={`absolute inset-y-0 h-full w-full object-cover ${
-                slide.design === 'left' ? 'right-0 lg:w-[65%]' : slide.design === 'right' ? 'left-0 lg:w-[65%]' : 'left-0'
-              }`}
+              className={`
+                absolute inset-y-0 h-full w-full
+                object-cover object-center
+                ${
+                  slide.design === 'left'
+                    ? 'right-0 lg:w-[65%]'
+                    : slide.design === 'right'
+                      ? 'left-0 lg:w-[65%]'
+                      : 'left-0'
+                }
+              `}
             />
-            <div className={`absolute inset-0 ${theme.shade}`} />
 
-            <div className={`relative h-full flex flex-col px-5 sm:px-10 lg:px-24 pt-6 pb-12 text-white ${theme.box}`}>
-              <h2 className="font-serif text-4xl sm:text-5xl lg:text-7xl leading-tight">{slide.title}</h2>
-              <p className="mt-3 max-w-lg text-base sm:text-xl lg:text-2xl">{slide.subtitle}</p>
-              {slide.offer && (
-                <p className="mt-4 font-serif text-3xl lg:text-5xl text-[#F3DC9B]">{slide.offer}</p>
-              )}
-              {slide.priceFrom && (
-                <p className="mt-3 text-sm lg:text-lg tracking-widest">PRICE STARTING AT {slide.priceFrom}</p>
-              )}
-              <Link
-                to={slide.to}
-                className={`mt-6 lg:mt-9 rounded-full px-8 lg:px-12 py-3 lg:py-4 text-sm lg:text-lg font-medium tracking-[0.15em] transition ${theme.button}`}
-              >
-                {slide.button}
-              </Link>
+            {/* Image Overlay */}
+            <div
+              className={`absolute inset-0 ${theme.shade}`}
+            />
+
+            {/* Slide Content */}
+            <div
+              className={`
+                relative z-10
+                h-full w-full
+                flex flex-col
+                px-6 sm:px-10 lg:px-24
+                pt-10 sm:pt-10 lg:pt-6
+                pb-20 lg:pb-12
+                text-white
+                ${theme.box}
+              `}
+            >
+              <div className="max-w-[85%] sm:max-w-lg lg:max-w-2xl">
+
+                <h2 className="
+                  font-serif
+                  text-[32px] leading-[1.12]
+                  sm:text-5xl
+                  lg:text-7xl lg:leading-tight
+                ">
+                  {slide.title}
+                </h2>
+
+                <p className="
+                  mt-3
+                  text-sm leading-relaxed
+                  sm:text-xl
+                  lg:text-2xl
+                ">
+                  {slide.subtitle}
+                </p>
+
+                {slide.offer && (
+                  <p className="
+                    mt-4
+                    font-serif text-3xl
+                    sm:text-4xl lg:text-5xl
+                    text-[#F3DC9B]
+                  ">
+                    {slide.offer}
+                  </p>
+                )}
+
+                {slide.priceFrom && (
+                  <p className="
+                    mt-3 text-xs
+                    sm:text-sm lg:text-lg
+                    tracking-widest
+                  ">
+                    PRICE STARTING AT {slide.priceFrom}
+                  </p>
+                )}
+
+                <Link
+                  to={slide.to}
+                  tabIndex={index === active ? 0 : -1}
+                  className={`
+                    inline-flex items-center justify-center
+                    mt-6 lg:mt-9
+                    px-5 sm:px-8 lg:px-12
+                    py-3 lg:py-4
+                    rounded-full
+                    text-[10px] sm:text-sm lg:text-lg
+                    font-medium tracking-[0.12em]
+                    transition-all duration-300
+                    ${theme.button}
+                  `}
+                >
+                  {slide.button}
+                </Link>
+
+              </div>
             </div>
           </div>
         );
       })}
 
-      <div className="absolute bottom-3 inset-x-0 flex justify-center">
-        {SLIDES.map((slide, i) => (
+      {/* Slider Indicators */}
+      <div className="
+        absolute z-20
+        bottom-5 sm:bottom-4
+        inset-x-0
+        flex items-center justify-center gap-1
+      ">
+        {SLIDES.map((slide, index) => (
           <button
             key={slide.title}
             type="button"
-            aria-label={`Show slide ${i + 1}`}
-            onClick={() => setActive(i)}
+            aria-label={`Show slide ${index + 1}`}
+            aria-current={index === active ? 'true' : undefined}
+            onClick={() => setActive(index)}
             className="p-2 cursor-pointer"
           >
-            <span className={`block w-2 h-2 rounded-full ${i === active ? 'bg-white' : 'bg-white/40'}`} />
+            <span
+              className={`
+                block rounded-full transition-all duration-300
+                ${
+                  index === active
+                    ? 'w-6 h-2 bg-white'
+                    : 'w-2 h-2 bg-white/50'
+                }
+              `}
+            />
           </button>
         ))}
       </div>
+
+      {/* Scroll Down Button */}
+      <button
+        type="button"
+        onClick={scrollToCollection}
+        aria-label="Scroll to jewellery collections"
+        className="
+          absolute z-30
+          left-1/2 -translate-x-1/2
+          -bottom-6
+          w-12 h-12 sm:w-14 sm:h-14
+          rounded-full
+          flex items-center justify-center
+          bg-[#D4B26A]
+          text-[#1D1D1D]
+          shadow-lg
+          hover:bg-[#E2C47E]
+          hover:scale-105
+          active:scale-95
+          transition-all duration-300
+        "
+      >
+        <ChevronDown size={25} strokeWidth={1.5} />
+      </button>
+
     </section>
   );
 }
