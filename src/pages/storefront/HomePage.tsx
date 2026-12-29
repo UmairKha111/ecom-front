@@ -1,5 +1,4 @@
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import { motion } from 'motion/react';
+// import { CheckCircle2 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -10,32 +9,130 @@ import { SafeImage } from '../../components/common/SafeImage';
 import { StateBanner } from '../../components/common/StateBanner';
 import { ProductCard } from '../../components/products/ProductCard';
 import { QuickViewModal } from '../../components/products/QuickViewModal';
-import {
-  BRAND_CONTACT,
-  CATEGORY_SHOWCASE,
-  EDITORIAL_GALLERY,
-} from '../../config/site';
+import { CATEGORY_SHOWCASE } from '../../config/site';
 import type { Product } from '../../types/product';
 import { extractErrorMessage } from '../../utils/format';
 
+/* ---------- Editable settings ---------- */
+const WHATSAPP_NUMBER = ''; // e.g. '919876543210'. Button stays hidden while empty.
+const OFFER_TEXT = ''; // e.g. 'BUY 1 GET 1 FREE'. Add only if the offer is real.
+const PRODUCTS_PER_CATEGORY = 6;
+const SLIDE_MS = 4500;
+
+const SLIDES = [
+  {
+    image: '/src/assets/images/hero_mehek_editorial_1796578011093.jpg',
+    title: 'Party Wear Sets,',
+    subtitle: 'Har Celebration Ko Banaye Khaas',
+    to: '/shop',
+  },
+  {
+    image: '/src/assets/images/story_mehek_craftsmanship_1796578010484.jpg',
+    title: 'Daily Wear Jewellery,',
+    subtitle: 'Jo Har Outfit Ke Saath Match Karein',
+    to: '/shop',
+  },
+];
+
+/* ---------- Helpers ---------- */
+// "Bangles", "bangle" and "bangles" all match each other
+const normalise = (value = '') =>
+  value.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/s$/, '');
+
+const categoryOf = (product: Product) => {
+  const raw = (product as unknown as {
+    category?: string | { name?: string; slug?: string };
+  }).category;
+  return normalise(typeof raw === 'string' ? raw : raw?.name ?? raw?.slug);
+};
+
+const categoryKeys = (name: string, to: string) => {
+  const param = new URLSearchParams(to.split('?')[1] ?? '').get('category');
+  return [normalise(name), normalise(param ?? '')].filter(Boolean);
+};
+
+/* ---------- Hero slider ---------- */
+function HeroSlider() {
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(
+      () => setActive((i) => (i + 1) % SLIDES.length),
+      SLIDE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [active]);
+
+  return (
+    <section className="relative h-[420px] sm:h-[520px] lg:h-[640px] overflow-hidden bg-[#5C0202]">
+      {SLIDES.map((slide, i) => (
+        <div
+          key={slide.title}
+          aria-hidden={i !== active}
+          className={`absolute inset-0 transition-opacity duration-700 ${
+            i === active ? 'opacity-100' : 'opacity-0 invisible'
+          }`}
+        >
+          <SafeImage
+            src={slide.image}
+            alt=""
+            fallbackTitle={slide.title}
+            className="absolute inset-y-0 right-0 w-full lg:w-[65%] h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#5C0202] via-[#5C0202]/70 lg:via-[36%] to-transparent lg:to-[65%]" />
+
+          <div className="relative h-full flex flex-col justify-end lg:justify-center px-5 sm:px-10 lg:px-24 pb-14 lg:pb-0 text-white">
+            <h2 className="font-serif text-4xl sm:text-6xl lg:text-7xl leading-tight">
+              {slide.title}
+            </h2>
+            <p className="mt-2 text-lg sm:text-2xl lg:text-4xl max-w-xl">{slide.subtitle}</p>
+            <Link
+              to={slide.to}
+              className="mt-6 lg:mt-10 self-start rounded-full border-2 border-[#E2BE82] px-8 lg:px-14 py-3 lg:py-5 text-sm lg:text-2xl tracking-[0.15em] text-[#F6DFB4] hover:bg-[#E2BE82] hover:text-[#5C0202] transition-colors"
+            >
+              {OFFER_TEXT || 'SHOP NOW'}
+            </Link>
+          </div>
+        </div>
+      ))}
+
+      <div className="absolute bottom-3 right-4 sm:right-10 flex">
+        {SLIDES.map((slide, i) => (
+          <button
+            key={slide.title}
+            type="button"
+            aria-label={`Show slide ${i + 1}`}
+            onClick={() => setActive(i)}
+            className="p-2 cursor-pointer"
+          >
+            <span
+              className={`block w-2 h-2 rounded-full ${i === active ? 'bg-white' : 'bg-white/40'}`}
+            />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Page ---------- */
 export function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterLoading, setNewsletterLoading] = useState(false);
-  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [email, setEmail] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await listProducts();
-      setProducts(data);
+      setProducts(await listProducts());
     } catch (err) {
-      setError(extractErrorMessage(err, 'Unable to load curated jewellery pieces.'));
+      setError(extractErrorMessage(err, 'Unable to load jewellery.'));
     } finally {
       setLoading(false);
     }
@@ -45,372 +142,129 @@ export function HomePage() {
     void loadCatalog();
   }, [loadCatalog]);
 
-  const bestsellers = useMemo(() => {
-    return products.filter((p) => Boolean(p.bestseller)).slice(0, 6);
-  }, [products]);
+  const sections = useMemo(() => {
+    const grouped = CATEGORY_SHOWCASE.map((cat) => {
+      const keys = categoryKeys(cat.name, cat.to);
+      return {
+        name: cat.name as string,
+        to: cat.to as string,
+        items: products
+          .filter((p) => keys.includes(categoryOf(p)))
+          .slice(0, PRODUCTS_PER_CATEGORY),
+      };
+    }).filter((section) => section.items.length > 0);
 
-  const featuredProducts = useMemo(() => {
-    const nonBestsellers = products.filter((p) => !p.bestseller);
-    return (nonBestsellers.length >= 3 ? nonBestsellers : products).slice(0, 6);
-  }, [products]);
-
-  const handleNewsletterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newsletterEmail.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      toast.error('Please enter a valid email address');
-      return;
+    // Keep the page filled if no product matches a category
+    if (grouped.length === 0 && products.length > 0) {
+      return [{ name: 'Our Collection', to: '/shop', items: products.slice(0, PRODUCTS_PER_CATEGORY) }];
     }
+    return grouped;
+  }, [products]);
 
-    setNewsletterLoading(true);
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setJoining(true);
     try {
-      const res = await subscribeNewsletter(trimmed);
-      toast.success(res.message || 'Welcome to the Mahek Jewellery journal.');
-      setNewsletterSubscribed(true);
-      setNewsletterEmail('');
+      const res = await subscribeNewsletter(email.trim());
+      toast.success(res.message || 'Welcome to Mahek Jewellery.');
+      setSubscribed(true);
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Subscription could not be completed.'));
     } finally {
-      setNewsletterLoading(false);
+      setJoining(false);
     }
   };
 
   return (
-    <div>
-      {/* 1. Split Editorial Hero */}
-      <section className="border-b border-white/10 bg-[#1A3763] text-white">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-5 px-4 sm:px-8 lg:px-12 py-10 sm:py-14 lg:py-24 flex flex-col justify-center">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[#B8C7DC] mb-3.5 sm:mb-5">
-                Luxury Imitation Jewellery · Surat, Gujarat
-              </p>
-              <h1 className="font-serif text-[34px] sm:text-5xl lg:text-[56px] leading-[1.08] text-white mb-4 sm:mb-6 text-balance font-normal">
-                Elegance That Speaks Without Words
-              </h1>
-              <p className="text-sm sm:text-base text-[#D6E0EE] leading-relaxed mb-7 sm:mb-9 max-w-md">
-                Mahek Jewellery curates luxury imitation jewellery designed for both party wear
-                and everyday wear—delivered with Pan India shipping from Surat, Gujarat.
-              </p>
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
-                <Link
-                  to="/shop"
-                  className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-white text-[#1A3763] font-medium text-xs uppercase tracking-[0.16em] hover:bg-[#EDF1F7] transition-colors whitespace-nowrap"
-                >
-                  Shop Collection
-                  <ArrowRight className="w-4 h-4 stroke-[1.5]" />
-                </Link>
-                <Link
-                  to="/about"
-                  className="inline-flex items-center justify-center px-6 py-3.5 border border-[#B8C7DC]/60 text-white text-xs uppercase tracking-[0.16em] hover:border-white transition-colors whitespace-nowrap"
-                >
-                  Our Craft
-                </Link>
-              </div>
-            </motion.div>
-          </div>
+    <div className="bg-[#EFEFEF]">
+      <HeroSlider />
 
-          <div className="lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[600px] bg-[#132B4F] overflow-hidden">
-            <SafeImage
-              src="/src/assets/images/hero_mehek_editorial_1796578011093.jpg"
-              alt="Mahek Jewellery signature Kundan choker and chandbali earrings on travertine stone"
-              fallbackTitle="Mahek Jewellery Signature Collection"
-              className="w-full h-full object-cover lg:h-full"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-b border-[#E1E7F0]">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#5A6B84] mb-1.5 sm:mb-2">
-              Curated Silhouettes
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#1A3763]">
-              Shop by Category
-            </h2>
-          </div>
-          <Link
-            to="/shop"
-            className="text-xs uppercase tracking-[0.16em] text-[#1A3763] border-b border-[#B8C7DC] pb-1 hover:border-[#1A3763] transition-colors self-start sm:self-auto whitespace-nowrap"
-          >
-            View All Pieces
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-6">
-          {CATEGORY_SHOWCASE.map((cat, idx) => (
-            <Link
-              key={cat.name}
-              to={cat.to}
-              className={`group block border border-[#1A3763]/20 bg-[#1A3763] text-white hover:border-[#1A3763] transition-colors ${
-                idx === CATEGORY_SHOWCASE.length - 1 ? 'col-span-2 lg:col-span-1' : ''
-              }`}
-            >
-              <div
-                className={`overflow-hidden bg-[#EDF1F7] ${
-                  idx === CATEGORY_SHOWCASE.length - 1
-                    ? 'aspect-[16/9] sm:aspect-[4/3]'
-                    : 'aspect-[4/3]'
-                }`}
-              >
-                <SafeImage
-                  src={cat.image}
-                  alt={cat.name}
-                  fallbackTitle={cat.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="p-3 sm:p-4">
-                <h3 className="font-serif text-lg sm:text-xl text-white mb-0.5">{cat.name}</h3>
-                <p className="text-[11px] sm:text-xs text-[#D6E0EE] line-clamp-1">{cat.subtitle}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. Bestsellers */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-b border-[#E1E7F0]">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#5A6B84] mb-1.5 sm:mb-2">
-              Most Loved Designs
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#1A3763]">Bestsellers</h2>
-          </div>
-          <Link
-            to="/shop?bestseller=true"
-            className="text-xs uppercase tracking-[0.16em] text-[#1A3763] border-b border-[#B8C7DC] pb-1 hover:border-[#1A3763] transition-colors self-start sm:self-auto whitespace-nowrap"
-          >
-            Explore Bestsellers
-          </Link>
-        </div>
-
-        {loading ? (
+      {loading ? (
+        <div className="max-w-[1760px] mx-auto px-4 lg:px-16 py-16">
           <ProductGridSkeleton count={3} />
-        ) : error ? (
+        </div>
+      ) : error ? (
+        <div className="max-w-3xl mx-auto px-4 py-16">
           <StateBanner
             variant="error"
             title="Store Catalog Unavailable"
             message={error}
             onRetry={() => void loadCatalog()}
           />
-        ) : bestsellers.length === 0 ? (
-          <StateBanner
-            title="Bestsellers Curating Soon"
-            message="No pieces are currently marked as bestsellers in the catalog. Explore the full collection to discover our latest designs."
-            action={
+        </div>
+      ) : sections.length === 0 ? (
+        <div className="max-w-3xl mx-auto px-4 py-16">
+          <StateBanner title="New Pieces Arriving Shortly" message="Please check back soon." />
+        </div>
+      ) : (
+        sections.map((section) => (
+          <section key={section.name} className="max-w-[1760px] mx-auto px-3 sm:px-8 lg:px-16 py-10 lg:py-16">
+            <h2 className="text-center text-3xl lg:text-[40px] font-semibold text-[#1F1F1F] mb-8 lg:mb-14">
+              {section.name}
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-8 lg:gap-x-[72px]">
+              {section.items.map((product) => (
+                <ProductCard key={product._id} product={product} onQuickView={setQuickViewProduct} />
+              ))}
+            </div>
+            <div className="text-center mt-10 lg:mt-14">
               <Link
-                to="/shop"
-                className="px-6 py-2.5 bg-[#1A3763] text-[#F7F9FC] text-xs uppercase tracking-wider"
+                to={section.to}
+                className="inline-block bg-[#1D1D1D] text-[#D4B26A] px-11 py-5 text-base lg:text-lg font-medium hover:bg-black transition-colors"
               >
-                Browse All Jewellery
+                VIEW ALL
               </Link>
-            }
-          />
+            </div>
+          </section>
+        ))
+      )}
+
+      <section className="bg-white px-4 py-14 text-center">
+        <h2 className="text-2xl sm:text-3xl font-semibold text-[#1F1F1F] mb-6">
+          Get new designs in your inbox
+        </h2>
+        {subscribed ? (
+          <p className="inline-flex items-center gap-2 text-[#1F1F1F]">
+            <CheckCircle2 className="w-5 h-5" /> You are subscribed.
+          </p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3.5 gap-y-7 sm:gap-8">
-            {bestsellers.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={product}
-                onQuickView={setQuickViewProduct}
-              />
-            ))}
-          </div>
+          <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+            <input
+              type="email"
+              required
+              aria-label="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email address"
+              className="flex-1 border border-neutral-300 px-4 py-3 text-sm focus:outline-none focus:border-black"
+            />
+            <button
+              type="submit"
+              disabled={joining}
+              className="bg-[#1D1D1D] text-[#D4B26A] px-7 py-3 text-sm font-medium disabled:opacity-60 cursor-pointer"
+            >
+              {joining ? 'Joining...' : 'SUBSCRIBE'}
+            </button>
+          </form>
         )}
       </section>
 
-      {/* 4. Brand Story */}
-      <section className="bg-[#1A3763] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-16 items-center">
-          <div className="lg:col-span-5">
-            <div className="aspect-[4/3] sm:aspect-[3/4] bg-[#132B4F] overflow-hidden border border-[#B8C7DC]/30">
-              <SafeImage
-                src="/src/assets/images/story_mehek_craftsmanship_1796578010484.jpg"
-                alt="Mahek Jewellery artisan workbench with handcrafted gold-toned bangles and pearls"
-                fallbackTitle="Mahek Atelier Craftsmanship"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
+      {WHATSAPP_NUMBER && (
+        <a
+          href={`https://wa.me/${WHATSAPP_NUMBER}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="fixed bottom-5 right-5 z-40 w-14 h-14 lg:w-[72px] lg:h-[72px] rounded-full bg-[#25D366] flex items-center justify-center shadow-lg"
+        >
+          <svg viewBox="0 0 24 24" className="w-8 h-8 fill-none stroke-white stroke-[1.8]" aria-hidden="true">
+            <path d="M3 21l1.6-4.6A9 9 0 1 1 8 19.6L3 21z" />
+            <path d="M9 8c-1 3 3.500 8 7 7l.5-1.800-2.500-1-1 1c-1.500-.5-2.500-1.800-3-3l1-1-1-2.200z" />
+          </svg>
+        </a>
+      )}
 
-          <div className="lg:col-span-7 max-w-xl">
-            <p className="text-xs uppercase tracking-[0.22em] text-[#B8C7DC] mb-2.5 sm:mb-3">
-              The House of Mahek
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-white leading-tight mb-4 sm:mb-6 text-balance">
-              Rooted in Indian Heritage, Refined for Today
-            </h2>
-            <p className="text-sm sm:text-base text-[#D6E0EE] leading-relaxed mb-4 sm:mb-5">
-              Based in Surat, Gujarat, Mahek Jewellery brings together statement party-wear
-              glamour and refined everyday wear in fine imitation jewellery designed for comfort.
-            </p>
-            <p className="text-sm sm:text-base text-[#D6E0EE] leading-relaxed mb-7 sm:mb-8">
-              From sculptural chandbalis and Kundan chokers to minimal daily rings and cuffs,
-              every piece is carefully inspected and shipped across India.
-            </p>
-            <Link
-              to="/about"
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-white border-b border-[#B8C7DC] pb-1.5 hover:border-white transition-colors"
-            >
-              Read Our Story
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Featured Collection */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-b border-[#E1E7F0]">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#5A6B84] mb-1.5 sm:mb-2">
-              Atelier Selection
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#1A3763]">
-              Featured Collection
-            </h2>
-          </div>
-          <Link
-            to="/shop"
-            className="text-xs uppercase tracking-[0.16em] text-[#1A3763] border-b border-[#B8C7DC] pb-1 hover:border-[#1A3763] transition-colors self-start sm:self-auto whitespace-nowrap"
-          >
-            Shop Full Catalog
-          </Link>
-        </div>
-
-        {loading ? (
-          <ProductGridSkeleton count={3} />
-        ) : error ? (
-          <StateBanner
-            variant="error"
-            title="Unable to Load Featured Pieces"
-            message={error}
-            onRetry={() => void loadCatalog()}
-          />
-        ) : featuredProducts.length === 0 ? (
-          <StateBanner
-            title="New Pieces Arriving Shortly"
-            message="The featured edit will appear once products are published in the atelier catalog."
-          />
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3.5 gap-y-7 sm:gap-8">
-            {featuredProducts.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={product}
-                onQuickView={setQuickViewProduct}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 6. Editorial Visual Gallery */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-b border-[#E1E7F0]">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#5A6B84] mb-1.5 sm:mb-2">
-              Curated Lookbook · {BRAND_CONTACT.instagramHandle}
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#1A3763]">
-              Styled by Mahek
-            </h2>
-          </div>
-          <a
-            href={BRAND_CONTACT.instagramUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs uppercase tracking-[0.16em] text-[#1A3763] border-b border-[#B8C7DC] pb-1 hover:border-[#1A3763] transition-colors self-start sm:self-auto whitespace-nowrap"
-          >
-            Follow {BRAND_CONTACT.instagramHandle}
-          </a>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
-          {EDITORIAL_GALLERY.map((item) => (
-            <Link
-              key={item.id}
-              to={item.link}
-              className="group block border border-[#E1E7F0] bg-white overflow-hidden"
-            >
-              <div className="aspect-[4/3] bg-[#EDF1F7] overflow-hidden">
-                <SafeImage
-                  src={item.image}
-                  alt={item.title}
-                  fallbackTitle={item.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="p-3 sm:p-4">
-                <h3 className="font-serif text-base sm:text-lg text-[#1A3763] mb-0.5 sm:mb-1 line-clamp-1">{item.title}</h3>
-                <p className="text-[11px] sm:text-xs text-[#5A6B84] line-clamp-2">{item.caption}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. Newsletter Subscription */}
-      <section className="bg-[#1A3763] text-white border-b border-white/15">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-14 sm:py-20 text-center">
-          <p className="text-xs uppercase tracking-[0.22em] text-[#B8C7DC] mb-2.5 sm:mb-3">
-            Private Invitations
-          </p>
-          <h2 className="font-serif text-3xl sm:text-4xl text-white mb-3.5 sm:mb-4 text-balance">
-            Receive Early Access to Limited Atelier Drops
-          </h2>
-          <p className="text-sm text-[#D6E0EE] leading-relaxed mb-7 sm:mb-8">
-            Join our correspondence for new party-wear and everyday edits, restock alerts, and
-            dispatch updates from our Surat, Gujarat studio.
-          </p>
-
-          {newsletterSubscribed ? (
-            <div className="inline-flex items-center gap-2 px-5 py-3 bg-white text-sm text-[#1A3763]">
-              <CheckCircle2 className="w-4 h-4 text-[#1A3763] shrink-0" />
-              <span>You are subscribed to the Mahek Jewellery journal.</span>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleNewsletterSubmit}
-              className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
-            >
-              <label htmlFor="home-newsletter-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="home-newsletter-email"
-                type="email"
-                required
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                placeholder="Enter your email address"
-                className="flex-1 bg-white border border-white/40 px-4 py-3 text-sm text-[#1A3763] placeholder:text-[#5A6B84] focus:outline-none focus:border-white"
-              />
-              <button
-                type="submit"
-                disabled={newsletterLoading}
-                className="px-7 py-3 bg-white text-[#1A3763] font-medium text-xs uppercase tracking-[0.16em] hover:bg-[#EDF1F7] transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
-              >
-                {newsletterLoading ? 'Joining...' : 'Subscribe'}
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
-
-      <QuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 }

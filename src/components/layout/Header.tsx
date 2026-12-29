@@ -1,236 +1,211 @@
-import { Bookmark, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BRAND_LOGO_URL } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
-import { useWishlist } from '../../context/WishlistContext';
 
-const NAV_ITEMS = [
+/* Top strip messages. Use only offers and numbers that are true. */
+const ANNOUNCEMENTS = [
+  'Pan India Shipping from Surat, Gujarat',
+  'Party Wear and Everyday Wear Jewellery',
+];
+
+/* Add badge: 'B1G1 FREE' to an item only if that offer is running */
+const NAV_ITEMS: { label: string; to: string; badge?: string }[] = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
   { label: 'Earrings', to: '/shop?category=Earrings' },
   { label: 'Necklaces', to: '/shop?category=Necklaces' },
   { label: 'Rings', to: '/shop?category=Rings' },
   { label: 'Bracelets', to: '/shop?category=Bracelets' },
-  { label: 'About', to: '/about' },
+  { label: 'About Us', to: '/about' },
   { label: 'Contact', to: '/contact' },
 ];
 
+const iconButton =
+  'relative w-10 h-10 flex items-center justify-center text-[#1D1D1D] hover:text-[#B8962E] transition-colors cursor-pointer';
+const countBadge =
+  'absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1D1D1D] text-white text-[10px] flex items-center justify-center';
+
 export function Header() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { totalCount, setIsDrawerOpen } = useCart();
-  const { savedIds } = useWishlist();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [query, setQuery] = useState('');
+  const [message, setMessage] = useState(0);
+  const [height, setHeight] = useState(108);
+  const barRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
-    setMobileMenuOpen(false);
+    setMenuOpen(false);
     setSearchOpen(false);
-  }, [location.pathname, location.search]);
+  }, [pathname, search]);
 
-  const isNavItemActive = (to: string) => {
-    if (to === '/') return location.pathname === '/';
-    if (to.startsWith('/shop?category=')) {
-      const targetCat = decodeURIComponent(to.split('category=')[1] || '');
-      const params = new URLSearchParams(location.search);
-      return location.pathname === '/shop' && params.get('category') === targetCat;
-    }
-    if (to === '/shop') {
-      const params = new URLSearchParams(location.search);
-      return location.pathname === '/shop' && !params.get('category');
-    }
-    return location.pathname === to;
+  // The header is fixed, so reserve the same space below it
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    // Subtract anything the layout already places above the header, so no gap is left
+    const update = () => {
+      const above = spacerRef.current
+        ? spacerRef.current.getBoundingClientRect().top + window.scrollY
+        : 0;
+      setHeight(Math.max(0, bar.offsetHeight - above));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setMessage((i) => (i + 1) % ANNOUNCEMENTS.length),
+      4000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
+  const step = (by: number) =>
+    setMessage((i) => (i + by + ANNOUNCEMENTS.length) % ANNOUNCEMENTS.length);
+
+  const isActive = (to: string) => {
+    const [path, params = ''] = to.split('?');
+    if (pathname !== path) return false;
+    const current = new URLSearchParams(search).get('category');
+    return path !== '/shop' || current === new URLSearchParams(params).get('category');
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = searchQuery.trim();
+    const trimmed = query.trim();
     setSearchOpen(false);
-    if (trimmed) {
-      navigate(`/shop?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      navigate('/shop');
-    }
+    navigate(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : '/shop');
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#1A3763] text-white border-b border-white/15">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[72px] sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left: Mobile Menu + Brand Wordmark */}
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center text-white hover:text-[#D6E0EE] transition-colors cursor-pointer"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+    <>
+      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-neutral-300">
+        <div ref={barRef}>
+          {/* Announcement strip */}
+          <div className="bg-[#1D1D1D] text-[#D4B26A]">
+            <div className="max-w-5xl mx-auto h-8 xl:h-9 px-1 flex items-center justify-between gap-2">
+              <button type="button" aria-label="Previous message" onClick={() => step(-1)} className="p-2 cursor-pointer">
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <p className="text-xs sm:text-base font-semibold text-center">{ANNOUNCEMENTS[message]}</p>
+              <button type="button" aria-label="Next message" onClick={() => step(1)} className="p-2 cursor-pointer">
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
 
-          <Link
-            to="/"
-            className="flex items-center gap-2 sm:gap-3 whitespace-nowrap shrink-0 group"
-          >
-            <img
-              src={BRAND_LOGO_URL}
-              alt="Mahek Jewellery Logo"
-              className="w-13 h-13 sm:w-16 sm:h-16 object-contain shrink-0"
-            />
-            <span className="flex flex-col items-start leading-none">
-              <span className="font-serif text-xl sm:text-[26px] tracking-[0.12em] sm:tracking-[0.14em] text-white font-medium">
-                MAHEK
-              </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.28em] sm:tracking-[0.34em] text-[#B8C7DC] mt-0.5">
-                JEWELLERY
-              </span>
-            </span>
-          </Link>
-        </div>
-
-        {/* Center: Desktop Navigation */}
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden lg:flex items-center gap-6 text-[13px] text-[#D6E0EE]"
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = isNavItemActive(item.to);
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors duration-150 ${
-                  active
-                    ? 'text-white border-white font-medium'
-                    : 'border-transparent hover:text-white hover:border-[#B8C7DC]/60'
-                }`}
-              >
-                {item.label}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* Right: Utility Actions */}
-        <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSearchOpen((prev) => !prev)}
-            aria-label="Search jewellery"
-            className="w-10 h-10 flex items-center justify-center text-white hover:text-[#D6E0EE] transition-colors cursor-pointer"
-          >
-            <Search className="w-[18px] h-[18px] stroke-[1.5]" />
-          </button>
-
-          <Link
-            to="/wishlist"
-            aria-label={`Saved pieces (${savedIds.length}, saved locally)`}
-            title="Saved pieces (local shortlist)"
-            className="relative w-10 h-10 items-center justify-center text-white hover:text-[#D6E0EE] transition-colors hidden sm:inline-flex"
-          >
-            <Bookmark className="w-[18px] h-[18px] stroke-[1.5]" />
-            {savedIds.length > 0 && (
-              <span className="absolute top-1.5 right-1.5 text-[10px] font-medium tabular-nums text-[#1A3763] bg-white w-4 h-4 rounded-full flex items-center justify-center">
-                {savedIds.length}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            to={isAuthenticated ? '/account' : '/login'}
-            aria-label={isAuthenticated ? `Account (${user?.name || 'Profile'})` : 'Sign in'}
-            className="min-w-[40px] h-10 px-1.5 flex items-center justify-center text-white hover:text-[#D6E0EE] transition-colors gap-1.5"
-          >
-            <User className="w-[18px] h-[18px] stroke-[1.5]" />
-            {isAuthenticated && user?.name && (
-              <span className="hidden xl:inline text-xs text-white max-w-[90px] truncate">
-                {user.name.split(' ')[0]}
-              </span>
-            )}
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setIsDrawerOpen(true)}
-            aria-label={`Shopping bag with ${totalCount} items`}
-            className="min-w-[40px] h-10 pl-1.5 pr-1 -mr-1 text-white hover:text-[#D6E0EE] transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <ShoppingBag className="w-[18px] h-[18px] stroke-[1.5]" />
-            <span className="text-[11px] font-medium tabular-nums bg-white text-[#1A3763] min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center">
-              {totalCount}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Inline Search Drawer */}
-      {searchOpen && (
-        <div className="border-t border-white/15 bg-[#132B4F] px-3 sm:px-6 lg:px-8 py-3.5">
-          <form onSubmit={handleSearchSubmit} className="max-w-2xl mx-auto flex items-center gap-2 sm:gap-3">
-            <Search className="w-4 h-4 text-[#B8C7DC] shrink-0 hidden sm:block" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search chokers, jhumkas, rings..."
-              autoFocus
-              className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-[#B8C7DC]/80 focus:outline-none py-2 border-b border-[#B8C7DC]/60"
-            />
-            <button
-              type="submit"
-              className="px-3.5 sm:px-4 py-2 bg-white text-[#1A3763] text-xs uppercase tracking-wider font-medium whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Search
-            </button>
+          {/* Logo, menu, icons */}
+          <div className="max-w-[1760px] mx-auto px-2 sm:px-6 xl:px-8 2xl:px-16 h-16 xl:h-[72px] grid grid-cols-[80px_1fr_80px] xl:flex items-center xl:gap-6">
             <button
               type="button"
-              onClick={() => setSearchOpen(false)}
-              aria-label="Close search"
-              className="w-9 h-9 flex items-center justify-center text-[#B8C7DC] hover:text-white shrink-0 cursor-pointer"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMenuOpen((open) => !open)}
+              className={`xl:hidden ${iconButton}`}
             >
-              <X className="w-4 h-4" />
+              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
-          </form>
-        </div>
-      )}
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/15 bg-[#1A3763] max-h-[calc(100dvh-4.5rem)] overflow-y-auto px-5 py-5">
-          <nav aria-label="Mobile Navigation" className="flex flex-col">
-            {NAV_ITEMS.map((item) => {
-              const active = isNavItemActive(item.to);
-              return (
-                <NavLink
-                  key={item.to}
+            <Link to="/" className="justify-self-center flex items-center gap-2 shrink-0">
+              <img src={BRAND_LOGO_URL} alt="" className="w-10 h-10 xl:w-12 xl:h-12 object-contain" />
+              <span className="flex flex-col items-center leading-none text-[#B8962E]">
+                <span className="font-serif text-xl xl:text-2xl tracking-[0.08em]">MAHEK</span>
+                <span className="text-[9px] xl:text-[10px] tracking-[0.3em] mt-0.5">JEWELLERY</span>
+              </span>
+            </Link>
+
+            <nav aria-label="Primary" className="hidden xl:flex flex-1 flex-nowrap items-center justify-center gap-x-5 2xl:gap-x-10">
+              {NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.label}
                   to={item.to}
-                  className={`text-base py-3 border-b border-white/10 min-h-[44px] flex items-center justify-between ${
-                    active ? 'text-white font-medium' : 'text-[#D6E0EE]'
+                  className={`relative ${item.badge ? 'pt-5' : ''} py-1 text-[15px] 2xl:text-lg font-semibold whitespace-nowrap hover:text-[#B8962E] ${
+                    isActive(item.to) ? 'text-[#B8962E]' : 'text-[#1D1D1D]'
                   }`}
                 >
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-            <NavLink
-              to="/wishlist"
-              className="text-base py-3 border-b border-white/10 text-[#D6E0EE] min-h-[44px] flex items-center justify-between"
-            >
-              <span>Saved Pieces (Local)</span>
-              <span className="text-xs tabular-nums text-[#B8C7DC]">{savedIds.length}</span>
-            </NavLink>
-            <NavLink
-              to={isAuthenticated ? '/account' : '/login'}
-              className="text-base py-3.5 text-white font-medium min-h-[44px] flex items-center justify-between"
-            >
-              <span>{isAuthenticated ? 'My Account' : 'Sign In / Register'}</span>
-            </NavLink>
-          </nav>
+                  {item.badge && (
+                    <span className="absolute -top-1 left-0 rounded-full bg-neutral-300 px-2 py-0.5 text-[11px] text-white whitespace-nowrap">
+                      {item.badge}
+                    </span>
+                  )}
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="justify-self-end flex items-center 2xl:gap-3">
+              <Link
+                to={isAuthenticated ? '/account' : '/login'}
+                aria-label={isAuthenticated ? 'My account' : 'Sign in'}
+                className={`hidden xl:flex ${iconButton}`}
+              >
+                <User className="w-6 h-6 stroke-[1.5]" />
+              </Link>
+              <button type="button" aria-label="Search" onClick={() => setSearchOpen((open) => !open)} className={iconButton}>
+                <Search className="w-6 h-6 stroke-[1.5]" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Shopping bag with ${totalCount} items`}
+                onClick={() => setIsDrawerOpen(true)}
+                className={iconButton}
+              >
+                <ShoppingBag className="w-6 h-6 stroke-[1.5]" />
+                {totalCount > 0 && <span className={countBadge}>{totalCount}</span>}
+              </button>
+            </div>
+          </div>
         </div>
-      )}
-    </header>
+
+        {searchOpen && (
+          <form onSubmit={submitSearch} className="border-t border-neutral-200 px-4 py-3 flex gap-2 max-w-2xl mx-auto">
+            <input
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search jewellery..."
+              className="min-w-0 flex-1 border border-neutral-300 px-3 py-2 text-sm text-[#1D1D1D] focus:outline-none focus:border-black"
+            />
+            <button type="submit" className="bg-[#1D1D1D] text-[#D4B26A] px-5 text-sm cursor-pointer">
+              Search
+            </button>
+          </form>
+        )}
+
+        {menuOpen && (
+          <nav
+            aria-label="Mobile"
+            style={{ maxHeight: `calc(100dvh - 7rem)` }}
+            className="xl:hidden overflow-y-auto border-t border-neutral-200 px-5 pb-4"
+          >
+            {[
+              ...NAV_ITEMS,
+              { label: isAuthenticated ? 'My Account' : 'Sign In / Register', to: isAuthenticated ? '/account' : '/login' },
+            ].map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className="block py-3 border-b border-neutral-100 font-medium text-[#1D1D1D]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <div ref={spacerRef} aria-hidden="true" style={{ height }} />
+    </>
   );
 }
