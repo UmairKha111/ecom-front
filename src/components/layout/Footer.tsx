@@ -19,16 +19,17 @@ export function Footer() {
   return (
     <footer className="bg-[#1A3763] text-[#F7F9FC] border-t border-[#B8C7DC]/30">
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
 
         {/* Main Footer */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-12 lg:gap-x-14 py-12 sm:py-16">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 sm:gap-x-10 gap-y-10 sm:gap-y-12 py-10 sm:py-14">
 
-          {/* Brand Column */}
-          <div>
+          {/* Brand */}
+          <div className="col-span-2 lg:col-span-1">
+
             <Link
               to="/"
-              className="inline-flex items-center gap-3.5 mb-5"
+              className="inline-flex items-center gap-3 mb-4"
             >
               <img
                 src={BRAND_LOGO_URL}
@@ -37,7 +38,7 @@ export function Footer() {
               />
 
               <span className="flex flex-col leading-none">
-                <span className="font-serif text-2xl sm:text-3xl tracking-[0.14em] text-[#F7F9FC]">
+                <span className="font-serif text-2xl sm:text-3xl tracking-[0.14em]">
                   MAHEK
                 </span>
 
@@ -47,19 +48,19 @@ export function Footer() {
               </span>
             </Link>
 
-            <p className="text-sm text-[#E1E7F0]/80 leading-relaxed max-w-xs">
+            <p className="text-sm text-[#E1E7F0]/80 leading-relaxed max-w-sm">
               Luxury imitation jewellery crafted for both party wear and
               everyday elegance, delivering across India from Surat, Gujarat.
             </p>
 
-            <div className="flex items-center gap-3 mt-6">
+            <div className="flex items-center gap-3 mt-5">
 
               <a
                 href={instagramLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Mahek Jewellery Instagram"
-                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#B8C7DC]/20 hover:text-white transition-all"
+                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#B8C7DC]/20 transition-all"
               >
                 <Instagram size={19} />
               </a>
@@ -68,8 +69,8 @@ export function Footer() {
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Contact Mahek Jewellery on WhatsApp"
-                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#25D366] hover:border-[#25D366] hover:text-white transition-all"
+                aria-label="Mahek Jewellery WhatsApp"
+                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#25D366] hover:border-[#25D366] transition-all"
               >
                 <MessageCircle size={19} />
               </a>
@@ -77,7 +78,7 @@ export function Footer() {
               <a
                 href={`tel:${brandPhone}`}
                 aria-label="Call Mahek Jewellery"
-                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#B8C7DC]/20 hover:text-white transition-all"
+                className="w-10 h-10 rounded-full border border-[#B8C7DC]/40 flex items-center justify-center hover:bg-[#B8C7DC]/20 transition-all"
               >
                 <Phone size={18} />
               </a>
@@ -87,44 +88,45 @@ export function Footer() {
 
           {/* Collections */}
           <div>
-            <h3 className="text-xs uppercase tracking-[0.18em] text-[#B8C7DC] mb-5">
+
+            <h3 className="text-xs uppercase tracking-[0.16em] text-[#B8C7DC] mb-5">
               Collections
             </h3>
 
             <ul className="space-y-3 text-sm text-[#E1E7F0]/85">
 
               <li>
-                <Link to="/shop" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop" className="hover:text-white transition-colors">
                   All Jewellery
                 </Link>
               </li>
 
               <li>
-                <Link to="/shop?category=Earrings" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop?category=Earrings" className="hover:text-white transition-colors">
                   Earrings
                 </Link>
               </li>
 
               <li>
-                <Link to="/shop?category=Necklaces" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop?category=Necklaces" className="hover:text-white transition-colors">
                   Necklaces
                 </Link>
               </li>
 
               <li>
-                <Link to="/shop?category=Rings" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop?category=Rings" className="hover:text-white transition-colors">
                   Rings
                 </Link>
               </li>
 
               <li>
-                <Link to="/shop?category=Bracelets" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop?category=Bracelets" className="hover:text-white transition-colors">
                   Bracelets
                 </Link>
               </li>
 
               <li>
-                <Link to="/shop?category=Jewellery%20Sets" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/shop?category=Jewellery%20Sets" className="hover:text-white transition-colors">
                   Jewellery Sets
                 </Link>
               </li>
@@ -134,38 +136,39 @@ export function Footer() {
 
           {/* Customer Care */}
           <div>
-            <h3 className="text-xs uppercase tracking-[0.18em] text-[#B8C7DC] mb-5">
+
+            <h3 className="text-xs uppercase tracking-[0.16em] text-[#B8C7DC] mb-5">
               Customer Care
             </h3>
 
             <ul className="space-y-3 text-sm text-[#E1E7F0]/85">
 
               <li>
-                <Link to="/about" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/about" className="hover:text-white transition-colors">
                   Our Story &amp; Craft
                 </Link>
               </li>
 
               <li>
-                <Link to="/contact" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/contact" className="hover:text-white transition-colors">
                   Contact Us
                 </Link>
               </li>
 
               <li>
-                <Link to="/policies/shipping" className="hover:text-[#B8C7DC] transition-colors">
-                  Pan India Shipping &amp; Care
+                <Link to="/policies/shipping" className="hover:text-white transition-colors">
+                  Shipping &amp; Care
                 </Link>
               </li>
 
               <li>
-                <Link to="/policies/returns" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/policies/returns" className="hover:text-white transition-colors">
                   Returns &amp; Exchanges
                 </Link>
               </li>
 
               <li>
-                <Link to="/policies/privacy" className="hover:text-[#B8C7DC] transition-colors">
+                <Link to="/policies/privacy" className="hover:text-white transition-colors">
                   Privacy &amp; Terms
                 </Link>
               </li>
@@ -174,8 +177,9 @@ export function Footer() {
           </div>
 
           {/* Mahek Contact */}
-          <div>
-            <h3 className="text-xs uppercase tracking-[0.18em] text-[#B8C7DC] mb-5">
+          <div className="col-span-2 lg:col-span-1">
+
+            <h3 className="text-xs uppercase tracking-[0.16em] text-[#B8C7DC] mb-5">
               Connect With Us
             </h3>
 
@@ -188,19 +192,16 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 group hover:text-white transition-colors"
               >
-                <Instagram
-                  size={19}
-                  className="text-[#B8C7DC] shrink-0 group-hover:text-white"
-                />
+                <Instagram size={19} className="text-[#B8C7DC] shrink-0" />
 
-                <span>
+                <span className="min-w-0">
                   <span className="block text-xs text-[#B8C7DC] mb-1">
                     Instagram
                   </span>
                   @mahekjewellery
                 </span>
 
-                <ExternalLink size={13} className="ml-auto opacity-60" />
+                <ExternalLink size={13} className="ml-auto opacity-60 shrink-0" />
               </a>
 
               {/* WhatsApp */}
@@ -210,10 +211,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 group hover:text-white transition-colors"
               >
-                <MessageCircle
-                  size={19}
-                  className="text-[#B8C7DC] shrink-0 group-hover:text-[#25D366]"
-                />
+                <MessageCircle size={19} className="text-[#B8C7DC] shrink-0" />
 
                 <span>
                   <span className="block text-xs text-[#B8C7DC] mb-1">
@@ -222,18 +220,15 @@ export function Footer() {
                   +91 96649 91007
                 </span>
 
-                <ExternalLink size={13} className="ml-auto opacity-60" />
+                <ExternalLink size={13} className="ml-auto opacity-60 shrink-0" />
               </a>
 
               {/* Phone */}
               <a
                 href={`tel:${brandPhone}`}
-                className="flex items-center gap-3 group hover:text-white transition-colors"
+                className="flex items-center gap-3 hover:text-white transition-colors"
               >
-                <Phone
-                  size={19}
-                  className="text-[#B8C7DC] shrink-0 group-hover:text-white"
-                />
+                <Phone size={19} className="text-[#B8C7DC] shrink-0" />
 
                 <span>
                   <span className="block text-xs text-[#B8C7DC] mb-1">
@@ -245,10 +240,7 @@ export function Footer() {
 
               {/* Location */}
               <div className="flex items-start gap-3">
-                <MapPin
-                  size={19}
-                  className="text-[#B8C7DC] shrink-0 mt-0.5"
-                />
+                <MapPin size={19} className="text-[#B8C7DC] shrink-0 mt-0.5" />
 
                 <span>
                   <span className="block text-xs text-[#B8C7DC] mb-1">
@@ -263,61 +255,83 @@ export function Footer() {
 
         </div>
 
-        {/* Umanz Technology Agency Credit */}
-        <div className="border-t border-[#B8C7DC]/20 py-8 sm:py-10">
+        {/* Umanz Technology Section */}
+        <div className="border-t border-[#B8C7DC]/20 py-9 sm:py-10">
 
-          <div className="w-full flex flex-wrap items-center justify-center gap-x-10 lg:gap-x-14 gap-y-7 text-center">
+          {/* Agency Heading */}
+          <div className="text-center mb-8">
 
-            {/* Agency Name */}
-            <div className="flex flex-col items-center gap-2">
-              <p className="text-xs uppercase tracking-[0.15em] text-[#B8C7DC]">
-                Website Designed &amp; Developed By
-              </p>
+            <p className="text-[10px] sm:text-xs uppercase tracking-[0.17em] text-[#B8C7DC] mb-3">
+              Website Designed &amp; Developed By
+            </p>
 
-              <a
-                href="https://umanztechnology.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 group"
-              >
-                <span className="font-serif text-xl text-white group-hover:text-[#B8C7DC] transition-colors">
-                  Umanz Technology
-                </span>
+            <a
+              href="https://umanztechnology.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 group"
+            >
+              <span className="font-serif text-xl sm:text-2xl text-white group-hover:text-[#B8C7DC] transition-colors">
+                Umanz Technology
+              </span>
 
-                <ExternalLink
-                  size={15}
-                  className="text-[#B8C7DC]"
-                />
-              </a>
-            </div>
+              <ExternalLink
+                size={15}
+                className="text-[#B8C7DC]"
+              />
+            </a>
+
+          </div>
+
+          {/* Agency Details */}
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-7 lg:gap-x-8 max-w-5xl mx-auto">
 
             {/* Location */}
-            <div className="flex flex-col items-center gap-2">
-              <MapPin size={19} className="text-[#B8C7DC]" />
+            <div className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-2 sm:gap-3 text-center sm:text-left">
 
-              <span className="text-sm text-[#B8C7DC]">
+              <MapPin
+                size={19}
+                className="text-[#B8C7DC] shrink-0"
+              />
+
+              <span className="text-xs sm:text-sm text-[#B8C7DC] leading-relaxed">
                 Lucknow, Uttar Pradesh, India
               </span>
+
             </div>
 
             {/* Phone */}
             <a
               href="tel:+916391157751"
-              className="flex flex-col items-center gap-2 text-sm text-white hover:text-[#B8C7DC] transition-colors"
+              className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-2 sm:gap-3 text-center sm:text-left text-sm text-white hover:text-[#B8C7DC] transition-colors"
             >
-              <Phone size={19} className="text-[#B8C7DC]" />
-              +91 6391157751
+
+              <Phone
+                size={19}
+                className="text-[#B8C7DC] shrink-0"
+              />
+
+              <span className="break-words">
+                +91 6391157751
+              </span>
+
             </a>
 
             {/* Email */}
             <a
               href="mailto:umanztechnology@gmail.com"
-              className="flex flex-col items-center gap-2 text-sm text-white hover:text-[#B8C7DC] transition-colors"
+              className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-2 sm:gap-3 text-center sm:text-left text-xs sm:text-sm text-white hover:text-[#B8C7DC] transition-colors min-w-0"
             >
-              <MessageCircle size={19} className="text-[#B8C7DC]" />
+
+              <MessageCircle
+                size={19}
+                className="text-[#B8C7DC] shrink-0"
+              />
+
               <span className="break-all">
                 umanztechnology@gmail.com
               </span>
+
             </a>
 
             {/* Social Links */}
@@ -346,9 +360,10 @@ export function Footer() {
             </div>
 
           </div>
+
         </div>
 
-        {/* Copyright & Admin */}
+        {/* Copyright */}
         <div className="border-t border-[#E1E7F0]/15 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E1E7F0]/65 text-center sm:text-left">
 
           <p>
@@ -365,6 +380,7 @@ export function Footer() {
         </div>
 
       </div>
+
     </footer>
   );
 }
