@@ -46,25 +46,24 @@ const THEMES = {
   left: {
     bg: 'bg-[#5C0202]',
     shade:
-      'bg-gradient-to-b from-[#3A0000]/75 via-[#3A0000]/20 to-transparent lg:bg-gradient-to-r lg:from-[#5C0202] lg:via-[#5C0202]/75 lg:to-transparent',
+      'bg-gradient-to-t from-[#250000]/75 via-[#350000]/20 to-transparent lg:bg-gradient-to-r lg:from-[#5C0202] lg:via-[#5C0202]/75 lg:to-transparent',
     box: 'justify-end items-start text-left lg:justify-center',
     button:
       'border border-[#E2BE82] text-[#F6DFB4] hover:bg-[#E2BE82] hover:text-[#5C0202]',
   },
-
   right: {
     bg: 'bg-[#4A0B1C]',
     shade:
-      'bg-gradient-to-b from-[#30000F]/75 via-[#30000F]/20 to-transparent lg:bg-gradient-to-l lg:from-[#4A0B1C] lg:via-[#4A0B1C]/80 lg:to-transparent',
-    box: 'justify-start items-start text-left lg:justify-center lg:items-end lg:text-right',
+      'bg-gradient-to-t from-[#21000D]/75 via-[#30000F]/20 to-transparent lg:bg-gradient-to-l lg:from-[#4A0B1C] lg:via-[#4A0B1C]/80 lg:to-transparent',
+    box: 'justify-end items-start text-left lg:justify-center lg:items-end lg:text-right',
     button:
       'bg-white text-[#4A0B1C] hover:bg-[#F6DFB4]',
   },
-
   center: {
     bg: 'bg-[#10243F]',
-    shade: 'bg-gradient-to-b from-[#10243F]/75 via-[#10243F]/35 to-transparent lg:bg-[#10243F]/65',
-    box: 'justify-start items-start text-left lg:justify-center lg:items-center lg:text-center',
+    shade:
+      'bg-gradient-to-t from-[#10243F]/75 via-[#10243F]/25 to-transparent lg:bg-[#10243F]/65',
+    box: 'justify-center items-center text-center',
     button:
       'bg-gradient-to-r from-[#B8862E] via-[#F3DC9B] to-[#B8862E] text-[#10243F] hover:brightness-110',
   },
@@ -100,11 +99,10 @@ export function HeroSlider() {
         min-h-[420px]
         sm:h-[520px] sm:min-h-0
         lg:h-[600px]
-        overflow-visible
+        overflow-hidden
       "
       aria-label="Featured jewellery collections"
     >
-      {/* Slides */}
       {SLIDES.map((slide, index) => {
         const theme = THEMES[slide.design];
 
@@ -113,7 +111,7 @@ export function HeroSlider() {
             key={slide.title}
             aria-hidden={index !== active}
             className={`
-              absolute inset-0 overflow-hidden
+              absolute inset-0
               transition-opacity duration-700 ease-in-out
               ${theme.bg}
               ${
@@ -123,34 +121,33 @@ export function HeroSlider() {
               }
             `}
           >
-            {/* Background Image */}
+            {/* Hero Image */}
             <SafeImage
               src={slide.image}
               alt={slide.title}
               fallbackTitle={slide.title}
               className={`
-                absolute inset-y-0 h-full w-full
-                object-cover object-center
+                absolute inset-0
+                w-full h-full
+                object-cover
                 ${
                   slide.design === 'left'
-                    ? 'right-0 lg:w-[65%]'
+                    ? 'object-center lg:object-center lg:w-[65%] lg:left-auto lg:right-0'
                     : slide.design === 'right'
-                      ? 'left-0 lg:w-[65%]'
-                      : 'left-0'
+                      ? 'object-center lg:object-center lg:w-[65%] lg:left-0'
+                      : 'object-center'
                 }
               `}
             />
 
-            {/* Image Overlay */}
-            <div
-              className={`absolute inset-0 ${theme.shade}`}
-            />
+            {/* Readability Overlay */}
+            <div className={`absolute inset-0 ${theme.shade}`} />
 
-            {/* Slide Content */}
+            {/* Text Content */}
             <div
               className={`
                 relative z-10
-                h-full w-full
+                w-full h-full
                 flex flex-col
                 px-6 sm:px-10 lg:px-24
                 pt-6 sm:pt-10 lg:pt-6
@@ -159,20 +156,26 @@ export function HeroSlider() {
                 ${theme.box}
               `}
             >
-              <div className="max-w-[85%] sm:max-w-lg lg:max-w-2xl">
-
+              <div className="
+                w-full max-w-[340px]
+                sm:max-w-lg
+                lg:max-w-2xl
+              ">
                 <h2 className="
                   font-serif
-                  text-[32px] leading-[1.12]
+                  text-[32px]
+                  leading-[1.12]
                   sm:text-5xl
-                  lg:text-7xl lg:leading-tight
+                  lg:text-7xl
+                  lg:leading-tight
                 ">
                   {slide.title}
                 </h2>
 
                 <p className="
                   mt-3
-                  text-sm leading-relaxed
+                  text-sm
+                  leading-relaxed
                   sm:text-xl
                   lg:text-2xl
                 ">
@@ -182,8 +185,10 @@ export function HeroSlider() {
                 {slide.offer && (
                   <p className="
                     mt-4
-                    font-serif text-3xl
-                    sm:text-4xl lg:text-5xl
+                    font-serif
+                    text-3xl
+                    sm:text-4xl
+                    lg:text-5xl
                     text-[#F3DC9B]
                   ">
                     {slide.offer}
@@ -192,8 +197,10 @@ export function HeroSlider() {
 
                 {slide.priceFrom && (
                   <p className="
-                    mt-3 text-xs
-                    sm:text-sm lg:text-lg
+                    mt-3
+                    text-xs
+                    sm:text-sm
+                    lg:text-lg
                     tracking-widest
                   ">
                     PRICE STARTING AT {slide.priceFrom}
@@ -204,20 +211,22 @@ export function HeroSlider() {
                   to={slide.to}
                   tabIndex={index === active ? 0 : -1}
                   className={`
-                    inline-flex items-center justify-center
+                    inline-flex
+                    items-center
+                    justify-center
                     mt-6 lg:mt-9
-                    px-5 sm:px-8 lg:px-12
+                    px-6 sm:px-8 lg:px-12
                     py-3 lg:py-4
                     rounded-full
                     text-[10px] sm:text-sm lg:text-lg
-                    font-medium tracking-[0.12em]
+                    font-medium
+                    tracking-[0.12em]
                     transition-all duration-300
                     ${theme.button}
                   `}
                 >
                   {slide.button}
                 </Link>
-
               </div>
             </div>
           </div>
@@ -229,7 +238,8 @@ export function HeroSlider() {
         absolute z-20
         bottom-5 sm:bottom-4
         inset-x-0
-        flex items-center justify-center gap-1
+        flex items-center
+        justify-center gap-1
       ">
         {SLIDES.map((slide, index) => (
           <button
@@ -242,7 +252,8 @@ export function HeroSlider() {
           >
             <span
               className={`
-                block rounded-full transition-all duration-300
+                block rounded-full
+                transition-all duration-300
                 ${
                   index === active
                     ? 'w-6 h-2 bg-white'
@@ -262,7 +273,7 @@ export function HeroSlider() {
         className="
           absolute z-30
           left-1/2 -translate-x-1/2
-          -bottom-6
+          bottom-0 translate-y-1/2
           w-12 h-12 sm:w-14 sm:h-14
           rounded-full
           flex items-center justify-center
@@ -277,7 +288,6 @@ export function HeroSlider() {
       >
         <ChevronDown size={25} strokeWidth={1.5} />
       </button>
-
     </section>
   );
 }
