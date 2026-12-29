@@ -47,7 +47,7 @@ const THEMES = {
     bg: 'bg-[#5C0202]',
     shade:
       'bg-gradient-to-b from-[#3A0000]/75 via-[#3A0000]/20 to-transparent lg:bg-gradient-to-r lg:from-[#5C0202] lg:via-[#5C0202]/75 lg:to-transparent',
-    box: 'justify-start items-start text-left lg:justify-center',
+    box: 'justify-end items-start text-left lg:justify-center',
     button:
       'border border-[#E2BE82] text-[#F6DFB4] hover:bg-[#E2BE82] hover:text-[#5C0202]',
   },
@@ -153,7 +153,7 @@ export function HeroSlider() {
                 h-full w-full
                 flex flex-col
                 px-6 sm:px-10 lg:px-24
-                pt-10 sm:pt-10 lg:pt-6
+                pt-6 sm:pt-10 lg:pt-6
                 pb-20 lg:pb-12
                 text-white
                 ${theme.box}
