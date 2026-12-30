@@ -1,4 +1,4 @@
-import { Info, Plus, Trash2 } from 'lucide-react';
+// import { Info, Plus, Trash2 } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -28,6 +28,10 @@ export function AdminEditProductPage() {
   const [category, setCategory] = useState('');
   const [subCategory, setSubCategory] = useState('');
   const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
+  const [selectedVariants, setSelectedVariants] = useState<string[]>(['Default']);
+  const [customVariant, setCustomVariant] = useState('');
+  const [bestseller, setBestseller] = useState(false);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -52,6 +56,13 @@ export function AdminEditProductPage() {
       setCategory(data.category);
       setSubCategory(data.subCategory || '');
       setPrice(String(data.price));
+      setDescription(data.description || '');
+      setSelectedVariants(
+        Array.isArray(data.sizes) && data.sizes.length > 0
+          ? data.sizes.map(String)
+          : ['Default']
+      );
+      setBestseller(Boolean(data.bestseller));
 
       setImages(
         (data.image || [])
@@ -71,6 +82,23 @@ export function AdminEditProductPage() {
   useEffect(() => {
     void loadProduct();
   }, [loadProduct]);
+
+  const toggleVariant = (variant: string) => {
+    setSelectedVariants((current) =>
+      current.includes(variant)
+        ? current.filter((item) => item !== variant)
+        : [...current, variant]
+    );
+  };
+
+  const addCustomVariant = () => {
+    const value = customVariant.trim();
+    if (!value) return;
+    if (!selectedVariants.some((item) => item.toLowerCase() === value.toLowerCase())) {
+      setSelectedVariants((current) => [...current, value]);
+    }
+    setCustomVariant('');
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -134,11 +162,12 @@ export function AdminEditProductPage() {
 
     if (
       !name.trim() ||
+      !description.trim() ||
       !category.trim() ||
       !Number.isFinite(numericPrice) ||
       numericPrice <= 0
     ) {
-      toast.error('Please enter valid values for name, category, and price.');
+      toast.error('Please enter valid values for name, description, category, and price.');
       return;
     }
 
@@ -161,6 +190,9 @@ export function AdminEditProductPage() {
       formData.append('category', category.trim());
       formData.append('subCategory', subCategory.trim());
       formData.append('price', String(numericPrice));
+      formData.append('description', description.trim());
+      formData.append('sizes', JSON.stringify(selectedVariants.length ? selectedVariants : ['Default']));
+      formData.append('bestseller', String(bestseller));
 
       const existingImages = images
         .filter(
@@ -323,6 +355,66 @@ export function AdminEditProductPage() {
           </div>
         </div>
 
+        <div className="pt-5 border-t border-[#E1E7F0] space-y-5">
+          <div>
+            <label htmlFor="edit-description" className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">
+              Product Description *
+            </label>
+            <textarea
+              id="edit-description"
+              required
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the product..."
+              className="w-full border border-[#B8C7DC] bg-[#F7F9FC]/40 px-4 py-3 text-sm text-[#1A3763] focus:outline-none focus:border-[#1A3763]"
+            />
+          </div>
+
+          <div>
+            <span className="block text-xs uppercase tracking-wider text-[#5A6B84] mb-2">Product Variants</span>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {selectedVariants.map((variant) => (
+                <button
+                  key={variant}
+                  type="button"
+                  onClick={() => toggleVariant(variant)}
+                  disabled={saving}
+                  title={`Remove ${variant}`}
+                  className="px-3 py-2 text-xs border border-[#1A3763] bg-[#1A3763] text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {variant} ×
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={customVariant}
+                onChange={(e) => setCustomVariant(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomVariant(); } }}
+                placeholder="Add a variant (e.g. 18 Inch)"
+                className="flex-1 border border-[#B8C7DC] bg-[#F7F9FC]/40 px-4 py-3 text-sm text-[#1A3763] focus:outline-none focus:border-[#1A3763]"
+              />
+              <button type="button" onClick={addCustomVariant} disabled={saving || !customVariant.trim()} className="px-5 py-3 border border-[#1A3763] text-xs uppercase tracking-wider text-[#1A3763] disabled:opacity-50">
+                Add Variant
+              </button>
+            </div>
+            <p className="text-[11px] text-[#5A6B84] mt-2">Click an existing variant chip to remove it. Add your own variant above.</p>
+          </div>
+
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={bestseller}
+              onChange={(e) => setBestseller(e.target.checked)}
+              disabled={saving}
+              className="w-4 h-4 accent-[#1A3763]"
+            />
+            <span className="text-xs uppercase tracking-wider text-[#1A3763]">Mark as Bestseller</span>
+          </label>
+        </div>
+
         <div className="pt-5 border-t border-[#E1E7F0] space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -426,28 +518,7 @@ export function AdminEditProductPage() {
         </div>
       </form>
 
-      <div className="bg-white border border-[#E1E7F0] p-4 sm:p-8 space-y-4">
-        <h2 className="font-serif text-xl text-[#1A3763]">
-          Additional Product Information
-        </h2>
 
-        <div className="text-xs text-[#5A6B84] space-y-1.5">
-          <p>
-            <span className="text-[#1A3763] font-medium">Description:</span>{' '}
-            {product.description}
-          </p>
-
-          <p>
-            <span className="text-[#1A3763] font-medium">Variants:</span>{' '}
-            {product.sizes?.join(', ') || 'Default'}
-          </p>
-
-          <p>
-            <span className="text-[#1A3763] font-medium">Bestseller:</span>{' '}
-            {product.bestseller ? 'Yes' : 'No'}
-          </p>
-        </div>
-      </div>
     </div>
   );
 }
